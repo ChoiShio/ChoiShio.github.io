@@ -17,7 +17,7 @@ header:
 
 Hello! I'm a Ph.D. candidate in Electrical Engineering at KAIST, working in the [Smart Sound Lab](https://sound.kaist.ac.kr/) under Prof. Jung-Woo Choi. My research sits at the intersection of deep learning and spatial audio: given a messy mixture of overlapping sounds, how can a model pick out just the one you care about, using cues like direction, timestamp, or sound class?
 
-### What I work on
+### What I'm interested in
 
 - **Target sound extraction** — isolating a sound of interest from multichannel, reverberant mixtures using spatial and semantic clues
 - **Multichannel speech/sound enhancement** — real-time and offline methods for cleaning up noisy, multi-microphone recordings
