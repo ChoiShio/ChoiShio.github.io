@@ -1,0 +1,719 @@
+{%- comment -%}
+  Seasonal theme — the whole site's background becomes a small scene that matches the
+  season (KST): a blossom grove with forsythia and falling petals in spring; a sunlit
+  sea, a lighthouse and gulls in summer; a maple grove, a harvest moon, a scurrying
+  squirrel and falling leaves in autumn; and a snowy grove with a snowman in winter —
+  with a few trees in the grove decorated (ornaments + twinkling corner lights) for
+  December only.
+  All settings live under `seasons:` in _config.yml.
+  Preview any season with ?season=spring|summer|autumn|winter, or disable with ?season=none
+{%- endcomment -%}
+{%- assign szn = site.seasons -%}
+{%- if szn.enabled != false -%}
+<style>
+.szn-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;transition:background 1s ease}
+/* canvas is a replaced element: position:fixed+inset:0 alone does NOT stretch it to the
+   viewport (it keeps its intrinsic 300x150 box), so width/height must be set explicitly */
+.szn-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.szn-canvas{display:none}}
+
+/* visitor toggle for the moving effects only — the scene itself always stays */
+.szn-toggle{position:fixed;left:14px;bottom:14px;z-index:6;pointer-events:auto;
+  display:inline-flex;align-items:center;gap:.4em;background:rgba(20,22,28,.55);backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;
+  padding:.4em .85em;font-size:.72rem;line-height:1;cursor:pointer;user-select:none;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;transition:opacity .2s,background .2s}
+.szn-toggle:hover{background:rgba(20,22,28,.75)}
+.szn-toggle[data-on="false"]{opacity:.55}
+
+body.season-spring .szn-bg{background:radial-gradient(ellipse at top, rgba(255,183,197,.09), transparent 60%)}
+body.season-autumn .szn-bg{background:radial-gradient(ellipse at top, rgba(214,123,45,.08), transparent 60%)}
+body.season-winter .szn-bg{background:radial-gradient(ellipse at top, rgba(150,190,220,.09), transparent 60%)}
+body.season-summer .szn-bg{background:radial-gradient(circle at 85% 10%, rgba(255,209,102,.2), transparent 38%)}
+
+/* summer: sun + sea + lighthouse */
+.szn-sun{position:fixed;top:6%;right:8%;width:90px;height:90px;border-radius:50%;z-index:1;pointer-events:none;
+  background:radial-gradient(circle, #fff3c4 0%, #ffd166 55%, rgba(255,209,102,0) 72%);
+  box-shadow:0 0 70px 22px rgba(255,209,102,.3);animation:szn-pulse 4s ease-in-out infinite}
+.szn-sun::before{content:"";position:absolute;inset:-60px;border-radius:50%;z-index:-1;
+  background:conic-gradient(rgba(255,224,138,0) 0deg,rgba(255,224,138,.4) 6deg,rgba(255,224,138,0) 16deg,
+    rgba(255,224,138,0) 64deg,rgba(255,224,138,.4) 70deg,rgba(255,224,138,0) 80deg,
+    rgba(255,224,138,0) 124deg,rgba(255,224,138,.35) 130deg,rgba(255,224,138,0) 140deg,
+    rgba(255,224,138,0) 184deg,rgba(255,224,138,.4) 190deg,rgba(255,224,138,0) 200deg,
+    rgba(255,224,138,0) 244deg,rgba(255,224,138,.35) 250deg,rgba(255,224,138,0) 260deg,
+    rgba(255,224,138,0) 304deg,rgba(255,224,138,.4) 310deg,rgba(255,224,138,0) 320deg);
+  animation:szn-spin 50s linear infinite}
+@keyframes szn-pulse{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
+@keyframes szn-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.szn-waves{position:fixed;left:0;right:0;bottom:0;height:16vh;min-height:80px;z-index:1;pointer-events:none;overflow:hidden}
+.szn-waves svg{position:absolute;bottom:-1px;left:0;width:200%;height:100%}
+.szn-wave-back{animation:szn-wave-move 16s linear infinite;opacity:.32}
+.szn-wave-front{animation:szn-wave-move 10s linear infinite reverse;opacity:.5}
+@keyframes szn-wave-move{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.szn-lighthouse{position:fixed;left:4%;bottom:0;width:46px;height:140px;z-index:1;pointer-events:none}
+.szn-lighthouse svg{width:100%;height:100%;display:block}
+.szn-lamp{animation:szn-glow 2.2s ease-in-out infinite}
+@keyframes szn-glow{0%,100%{opacity:.5}50%{opacity:1}}
+
+/* autumn: harvest moon */
+.szn-moon{position:fixed;top:6%;right:8%;width:84px;height:84px;border-radius:50%;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(circle 5px at 32% 38%, rgba(120,110,90,.22), transparent 60%),
+    radial-gradient(circle 7px at 62% 55%, rgba(120,110,90,.18), transparent 60%),
+    radial-gradient(circle 4px at 45% 70%, rgba(120,110,90,.18), transparent 60%),
+    radial-gradient(circle, #fff9e6 0%, #f3e6b8 55%, rgba(243,230,184,0) 72%);
+  box-shadow:0 0 55px 16px rgba(243,230,184,.28);animation:szn-pulse 7s ease-in-out infinite}
+
+/* spring / autumn / winter: ground + tree grove */
+.szn-ground{position:fixed;left:0;right:0;bottom:0;height:9vh;min-height:40px;z-index:1;pointer-events:none}
+.szn-ground svg{width:100%;height:100%;display:block}
+.szn-trees{position:fixed;left:0;right:0;bottom:0;height:24vh;min-height:100px;z-index:1;pointer-events:none}
+.szn-tree{position:absolute;bottom:0;transform-origin:bottom center}
+.szn-tree svg{width:100%;height:100%;display:block}
+.sway{animation:szn-sway 6s ease-in-out infinite}
+@keyframes szn-sway{0%,100%{transform:rotate(-1.1deg)}50%{transform:rotate(1.1deg)}}
+
+/* spring: forsythia */
+.szn-bushes{position:fixed;left:0;right:0;bottom:0;height:8vh;min-height:30px;z-index:1;pointer-events:none}
+.szn-bush{position:absolute;bottom:0}
+.szn-bush svg{width:100%;height:100%;display:block}
+
+/* winter: snowman + December lights (the decorated trees live inside the grove itself) */
+.szn-snowman{position:fixed;right:3%;bottom:0;width:72px;height:108px;z-index:1;pointer-events:none;transform-origin:bottom center}
+.szn-snowman svg{width:100%;height:100%;display:block}
+.szn-lights{position:fixed;top:0;left:0;right:0;height:64px;z-index:1;pointer-events:none;overflow:hidden}
+.szn-lights svg{position:absolute;top:-8px}
+.szn-lights .szn-lights-l{left:-8px}
+.szn-lights .szn-lights-r{right:-8px;transform:scaleX(-1)}
+.szn-bulb{animation:szn-twinkle 1.6s ease-in-out infinite}
+@keyframes szn-twinkle{0%,100%{opacity:.4}50%{opacity:1}}
+
+@media (prefers-reduced-motion:reduce){
+  .szn-sun,.szn-sun::before,.szn-moon,.szn-wave-back,.szn-wave-front,.szn-lamp,.sway,.szn-bulb{animation:none}
+}
+@media (max-width: 640px){
+  .szn-sun,.szn-moon{width:60px;height:60px;top:4%;right:6%}
+  .szn-lighthouse{width:34px;height:104px}
+  .szn-ground{height:7vh;min-height:30px}
+  .szn-trees{height:18vh;min-height:76px}
+  .szn-bushes{height:6vh;min-height:22px}
+  .szn-snowman{width:50px;height:76px;right:2%}
+  .szn-lights{height:46px}
+}
+</style>
+<script>
+(function () {
+  "use strict";
+
+  var CFG = {
+    enabled: {% if szn.enabled == false %}false{% else %}true{% endif %},
+    density: {{ szn.density | default: 1.0 }}
+  };
+
+  if (!CFG.enabled) { return; }
+
+  var SEASONS = ["spring", "summer", "autumn", "winter"];
+  var override = null;
+  try {
+    override = new URLSearchParams(window.location.search).get("season");
+  } catch (e) {}
+
+  /* Seasons (and the KST month used below) follow the owner's calendar, not the visitor's. */
+  var kst = new Date(Date.now() + 9 * 3600 * 1000);
+  var kstMonth = kst.getUTCMonth() + 1;
+
+  function currentSeason() {
+    if (override === "none") { return null; }
+    if (override && SEASONS.indexOf(override) !== -1) { return override; }
+    if (kstMonth >= 3 && kstMonth <= 5) { return "spring"; }
+    if (kstMonth >= 6 && kstMonth <= 8) { return "summer"; }
+    if (kstMonth >= 9 && kstMonth <= 11) { return "autumn"; }
+    return "winter";
+  }
+
+  var season = currentSeason();
+  if (!season) { return; }
+
+  var isChristmasTime = override ? season === "winter" : kstMonth === 12;
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var density = Math.max(0, Math.min(CFG.density, 2));
+  var narrow = window.innerWidth < 640;
+
+  /* visitor-facing on/off for the moving effects only (petals/leaves/snow/gulls/squirrel).
+     The scene itself (ground, trees, sun/moon, lighthouse, snowman, lights) always stays. */
+  var effectsOff = false;
+  try { effectsOff = window.localStorage.getItem("szn-effects-off") === "1"; } catch (e) {}
+  var effectsOn = !effectsOff;
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function el(tag, cls) {
+    var e = document.createElement(tag);
+    e.className = cls;
+    e.setAttribute("aria-hidden", "true");
+    return e;
+  }
+
+  /* closed, organic (non-circular) blob outline through n randomly-perturbed points */
+  function blobPath(cx, cy, r, bumpiness, n) {
+    n = n || 9;
+    var pts = [];
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * Math.PI * 2;
+      var rr = r * (1 - bumpiness / 2 + Math.random() * bumpiness);
+      pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.92]);
+    }
+    var start = [(pts[0][0] + pts[n - 1][0]) / 2, (pts[0][1] + pts[n - 1][1]) / 2];
+    var d = "M" + start[0].toFixed(1) + " " + start[1].toFixed(1);
+    for (var i = 0; i < n; i++) {
+      var p = pts[i], q = pts[(i + 1) % n];
+      var mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      d += " Q" + p[0].toFixed(1) + " " + p[1].toFixed(1) + " " + mid[0].toFixed(1) + " " + mid[1].toFixed(1);
+    }
+    return d + " Z";
+  }
+
+  /* ---- shared: ground strip under the grove ---- */
+
+  function buildGround(kind) {
+    var colors = {
+      spring: ["#78b968", "#4c8a46"],
+      autumn: ["#caa24a", "#9c7a33"],
+      winter: ["#ffffff", "#dfeaf2"]
+    }[kind];
+    var g = el("div", "szn-ground");
+    g.innerHTML =
+      '<svg viewBox="0 0 300 40" preserveAspectRatio="none">' +
+      '<defs><linearGradient id="szn-ground-grad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + colors[0] + '"/><stop offset="100%" stop-color="' + colors[1] + '"/>' +
+      '</linearGradient></defs>' +
+      '<path d="M0 22 Q40 8 80 20 T160 16 T240 22 T300 14 V40 H0 Z" fill="url(#szn-ground-grad)"/>' +
+      '</svg>';
+    document.body.appendChild(g);
+  }
+
+  /* ---- sky/sea scene (summer) ---- */
+
+  function buildSunAndSea() {
+    document.body.appendChild(el("div", "szn-sun"));
+
+    var sparkles = [18, 58, 98, 138, 178].map(function (x, i) {
+      return '<circle class="szn-bulb" cx="' + x + '" cy="' + (16 + (i % 2) * 4) + '" r="1.2" fill="#eaf7ff" opacity=".8" style="animation-delay:' + (i * 0.3) + 's"/>';
+    }).join("");
+    var waves = el("div", "szn-waves");
+    waves.innerHTML =
+      '<svg class="szn-wave-back" viewBox="0 0 200 40" preserveAspectRatio="none">' +
+      '<path d="M0 20 Q 25 5 50 20 T 100 20 T 150 20 T 200 20 V40 H0 Z" fill="#3f7fd0"></path></svg>' +
+      '<svg class="szn-wave-front" viewBox="0 0 200 40" preserveAspectRatio="none">' +
+      '<path d="M0 24 Q 25 11 50 24 T 100 24 T 150 24 T 200 24 V40 H0 Z" fill="#00adb5"></path>' + sparkles + '</svg>';
+    document.body.appendChild(waves);
+  }
+
+  function buildLighthouse() {
+    var lh = el("div", "szn-lighthouse");
+    lh.innerHTML =
+      '<svg viewBox="0 0 46 140">' +
+      '<ellipse cx="23" cy="139" rx="16" ry="3" fill="#000" opacity=".22"/>' +
+      '<path d="M15 138 L19 30 L27 30 L31 138 Z" fill="#eef2f5"/>' +
+      '<path d="M16.5 100 L29.5 100 L29 112 L17 112 Z" fill="#c1440e"/>' +
+      '<rect x="16" y="24" width="14" height="8" fill="#2f3542"/>' +
+      '<path d="M14 24 L32 24 L29 16 L17 16 Z" fill="#c1440e"/>' +
+      '<circle class="szn-lamp" cx="23" cy="22" r="5" fill="#ffe8a3"/>' +
+      '<rect x="18" y="8" width="10" height="8" fill="#2f3542"/>' +
+      '<path d="M16 8 L30 8 L23 0 Z" fill="#8a2f1f"/>' +
+      '</svg>';
+    document.body.appendChild(lh);
+  }
+
+  function buildGulls() {
+    if (density === 0 || reduceMotion) { return; }
+
+    var cv = el("canvas", "szn-canvas");
+    document.body.appendChild(cv);
+    var ctx = cv.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W, H;
+    function resize() {
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    var n = Math.max(2, Math.round(4 * density));
+    function makeGull(initial) {
+      return {
+        x: initial ? rand(0, W) : -30,
+        y: rand(0.08, 0.32),
+        speed: rand(16, 30),
+        bob: rand(0, Math.PI * 2),
+        bobSpeed: rand(0.3, 0.55),
+        flap: rand(0, Math.PI * 2),
+        flapSpeed: rand(5, 7),
+        scale: rand(0.8, 1.3)
+      };
+    }
+    var gulls = [];
+    for (var i = 0; i < n; i++) { gulls.push(makeGull(true)); }
+
+    function drawGull(g) {
+      var wing = 3 + Math.sin(g.flap) * 3;
+      var s = 10 * g.scale;
+      var y = g.y * H + Math.sin(g.bob) * 8;
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(255,255,255,.85)";
+      ctx.lineWidth = 1.6 * g.scale;
+      ctx.lineCap = "round";
+      ctx.moveTo(g.x - s, y);
+      ctx.quadraticCurveTo(g.x - s / 2, y - wing, g.x, y);
+      ctx.quadraticCurveTo(g.x + s / 2, y - wing, g.x + s, y);
+      ctx.stroke();
+    }
+
+    var last = 0;
+    function frame(ts) {
+      if (!document.hidden && effectsOn) {
+        var dt = last ? Math.min((ts - last) / 1000, 0.05) : 0.016;
+        last = ts;
+        ctx.clearRect(0, 0, W, H);
+        for (var i = 0; i < gulls.length; i++) {
+          var g = gulls[i];
+          g.x += g.speed * dt;
+          g.bob += dt * g.bobSpeed;
+          g.flap += dt * g.flapSpeed;
+          if (g.x - 20 > W) { gulls[i] = makeGull(false); }
+          drawGull(gulls[i]);
+        }
+      } else if (!effectsOn) {
+        ctx.clearRect(0, 0, W, H);
+        last = 0;
+      }
+      window.requestAnimationFrame(frame);
+    }
+    window.requestAnimationFrame(frame);
+  }
+
+  /* ---- autumn: harvest moon ---- */
+
+  function buildMoon() {
+    document.body.appendChild(el("div", "szn-moon"));
+  }
+
+  /* ---- tree grove (spring / autumn / winter) ---- */
+
+  function treeSVG(kind, scale, back) {
+    var w = 70, h = 100;
+    var shadow = '<ellipse cx="35" cy="99" rx="25" ry="4.5" fill="#000" opacity=".22"/>';
+    var trunk =
+      '<path d="M28 100 Q27 74 31 57 L39 57 Q43 74 42 100 Z" fill="#4b392a"/>' +
+      '<path d="M31 94 Q32.5 78 33.5 60" stroke="#352a1f" stroke-width="1.1" fill="none" opacity=".55"/>' +
+      '<path d="M38 90 Q37 76 36.2 62" stroke="#352a1f" stroke-width="1.1" fill="none" opacity=".55"/>' +
+      '<path d="M28 100 Q24 101 20 100" stroke="#352a1f" stroke-width="2" fill="none" opacity=".4"/>';
+    var canopy;
+    if (kind === "bare") {
+      var bc = "#5b4a3c";
+      var limbs = [
+        ["M35 57 Q28 44 16 34", 3], ["M35 57 Q42 42 54 30", 3], ["M35 57 Q35 40 33 16", 3],
+        ["M27 44 Q20 36 12 32", 2], ["M43 40 Q50 32 58 30", 2],
+        ["M31 30 Q26 22 20 16", 2], ["M37 26 Q42 18 48 14", 2]
+      ];
+      canopy = limbs.map(function (b) {
+        return '<path d="' + b[0] + '" stroke="' + bc + '" stroke-width="' + b[1] + '" stroke-linecap="round" fill="none"/>';
+      }).join("") +
+        '<ellipse cx="16" cy="34" rx="6" ry="3.6" fill="#eef6ff"/>' +
+        '<ellipse cx="54" cy="30" rx="6" ry="3.6" fill="#eef6ff"/>' +
+        '<ellipse cx="33" cy="16" rx="6" ry="3.6" fill="#eef6ff"/>' +
+        '<path d="M15 35 Q16 44 16 50 Q17 44 17 35 Z" fill="#d7ecfb" opacity=".85"/>' +
+        '<path d="M53 31 Q54 39 54 44 Q55 39 55 31 Z" fill="#d7ecfb" opacity=".85"/>';
+    } else {
+      var palette = kind === "spring"
+        ? ["#8a4a63", "#ffb7c5", "#ffd1dc", "#fff0f5"]
+        : ["#7a3f1c", "#c1440e", "#d9772e", "#e0a339"];
+      canopy =
+        '<path d="' + blobPath(35, 42, 25, 0.32, 10) + '" fill="' + palette[0] + '" opacity=".85"/>' +
+        '<path d="' + blobPath(18, 46, 17, 0.4, 8) + '" fill="' + palette[1] + '" opacity=".95"/>' +
+        '<path d="' + blobPath(52, 46, 17, 0.4, 8) + '" fill="' + palette[1] + '" opacity=".95"/>' +
+        '<path d="' + blobPath(35, 22, 17, 0.4, 8) + '" fill="' + palette[2] + '" opacity=".95"/>' +
+        '<path d="' + blobPath(27, 32, 10, 0.5, 7) + '" fill="' + palette[3] + '" opacity=".8"/>';
+    }
+    var tw = Math.round(w * scale), th = Math.round(h * scale);
+    var depthStyle = back ? "opacity:.5;filter:saturate(.7) brightness(.85);" : "";
+    return '<div class="szn-tree sway" style="' + depthStyle + 'left:__LEFT__%;width:' + tw + 'px;height:' + th + 'px">' +
+      '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMax meet">' + shadow + canopy + trunk + '</svg></div>';
+  }
+
+  /* a decorated pine, for a few trees in the December grove — several ornament palettes for variety */
+  function decoratedTreeSVG(scale, paletteIdx) {
+    var w = 70, h = 100;
+    var shadow = '<ellipse cx="35" cy="99" rx="25" ry="4.5" fill="#000" opacity=".22"/>';
+    var trunk = '<rect x="31" y="88" width="8" height="12" fill="#4b392a"/>';
+    var tiers =
+      '<path d="M35 8 L52 40 L18 40 Z" fill="#2e6b3e"/>' +
+      '<path d="M35 28 L57 64 L13 64 Z" fill="#2a6238"/>' +
+      '<path d="M35 50 L62 92 L8 92 Z" fill="#245530"/>';
+    var star = '<path d="M35 0 L37.5 7 L45 7 L38.7 11.3 L41 18.5 L35 14 L29 18.5 L31.3 11.3 L25 7 L32.5 7 Z" fill="#ffd166"/>';
+    var palettes = [
+      ["#e63950", "#ffd166", "#ffffff", "#3fae5a"],
+      ["#4fc3f7", "#9fd8ff", "#ffffff", "#2f6fae"],
+      ["#ffd166", "#e63950", "#4fc3f7", "#3fae5a"]
+    ];
+    var colors = palettes[paletteIdx % palettes.length];
+    var pts = [
+      [26, 18], [44, 20], [20, 32], [50, 34], [32, 26],
+      [22, 46], [48, 48], [35, 40], [18, 58], [52, 60],
+      [28, 70], [42, 72], [35, 58], [20, 82], [50, 84], [35, 76]
+    ];
+    var ornaments = pts.map(function (p, i) {
+      return '<circle class="szn-bulb" cx="' + p[0] + '" cy="' + p[1] + '" r="2.1" fill="' + colors[i % colors.length] +
+        '" style="animation-delay:' + (i * 0.14) + 's"/>';
+    }).join("");
+    var tw = Math.round(w * scale), th = Math.round(h * scale);
+    return '<div class="szn-tree sway" style="left:__LEFT__%;width:' + tw + 'px;height:' + th + 'px">' +
+      '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMax meet">' + shadow + trunk + tiers + star + ornaments + '</svg></div>';
+  }
+
+  function buildTrees(kind) {
+    var backDefs = narrow
+      ? [{ left: 4, scale: 0.38 }, { left: 34, scale: 0.44 }, { left: 64, scale: 0.4 }, { left: 88, scale: 0.46 }]
+      : [{ left: 0, scale: 0.4 }, { left: 13, scale: 0.46 }, { left: 27, scale: 0.36 },
+         { left: 42, scale: 0.48 }, { left: 58, scale: 0.4 }, { left: 73, scale: 0.44 },
+         { left: 87, scale: 0.38 }, { left: 96, scale: 0.5 }];
+    var frontDefs = narrow
+      ? [{ left: 0, scale: 0.7 }, { left: 24, scale: 0.9 }, { left: 54, scale: 0.65 }, { left: 80, scale: 0.85 }]
+      : [{ left: 1, scale: 0.9 }, { left: 15, scale: 1.2 }, { left: 30, scale: 0.78 },
+         { left: 45, scale: 1.05 }, { left: 60, scale: 0.85 }, { left: 75, scale: 1.15 }, { left: 90, scale: 0.8 }];
+    var decoratedSlots = narrow ? [1] : [1, 3, 5];
+    var row = el("div", "szn-trees");
+    var html = backDefs.map(function (d) {
+      return treeSVG(kind, d.scale, true).replace("__LEFT__", d.left);
+    }).join("") + frontDefs.map(function (d, i) {
+      if (kind === "bare" && isChristmasTime && decoratedSlots.indexOf(i) !== -1) {
+        return decoratedTreeSVG(d.scale, i % 3).replace("__LEFT__", d.left);
+      }
+      return treeSVG(kind, d.scale, false).replace("__LEFT__", d.left);
+    }).join("");
+    row.innerHTML = html;
+    Array.prototype.forEach.call(row.children, function (node, i) {
+      node.style.animationDelay = (-1.3 * i) + "s";
+    });
+    document.body.appendChild(row);
+  }
+
+  /* ---- spring: forsythia ---- */
+
+  function buildBushes() {
+    var spots = narrow ? [20, 70] : [10, 44, 80];
+    var row = el("div", "szn-bushes");
+    row.innerHTML = spots.map(function (left, i) {
+      var s = 0.85 + (i % 2) * 0.3;
+      return '<div class="szn-bush" style="left:' + left + '%;width:' + Math.round(46 * s) + 'px;height:' + Math.round(30 * s) + 'px">' +
+        '<svg viewBox="0 0 46 30" preserveAspectRatio="xMidYMax meet">' +
+        '<path d="' + blobPath(23, 18, 15, 0.4, 7) + '" fill="#ffd93d" opacity=".9"/>' +
+        '<path d="' + blobPath(13, 20, 9, 0.45, 6) + '" fill="#ffc93d" opacity=".85"/>' +
+        '<path d="' + blobPath(33, 20, 9, 0.45, 6) + '" fill="#ffe066" opacity=".85"/>' +
+        '</svg></div>';
+    }).join("");
+    document.body.appendChild(row);
+  }
+
+  /* ---- winter extras: snowman, December tree + lights ---- */
+
+  function buildSnowman() {
+    var sm = el("div", "szn-snowman sway");
+    sm.style.animationDuration = "7s";
+    sm.innerHTML =
+      '<svg viewBox="0 0 60 90">' +
+      '<defs>' +
+      '<radialGradient id="szn-sm-body" cx="35%" cy="28%" r="80%">' +
+      '<stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#eef6fb"/><stop offset="100%" stop-color="#cfe0ea"/>' +
+      '</radialGradient>' +
+      '</defs>' +
+      '<ellipse cx="30" cy="88.5" rx="20" ry="3.6" fill="#000" opacity=".22"/>' +
+      '<circle cx="30" cy="72" r="17" fill="url(#szn-sm-body)"/>' +
+      '<circle cx="30" cy="46" r="13" fill="url(#szn-sm-body)"/>' +
+      '<circle cx="30" cy="23" r="10" fill="url(#szn-sm-body)"/>' +
+      '<path d="M20 72 Q30 77 40 72" stroke="#c3d7e3" stroke-width="1" fill="none" opacity=".7"/>' +
+      '<path d="M22 46 Q30 50 38 46" stroke="#c3d7e3" stroke-width="1" fill="none" opacity=".7"/>' +
+      '<path d="M18 46 Q10 42 4 38" stroke="#5b4a3c" stroke-width="2.4" stroke-linecap="round" fill="none"/>' +
+      '<path d="M42 46 Q50 43 56 40" stroke="#5b4a3c" stroke-width="2.4" stroke-linecap="round" fill="none"/>' +
+      '<path d="M20 36 Q30 32 40 36 L40 38 Q30 34.5 20 38 Z" fill="#a8281f"/>' +
+      '<path d="M20 37 Q30 40.5 40 37 L40 39 Q30 42.5 20 39 Z" fill="#c1440e"/>' +
+      '<path d="M24 38 L29 38 L27 50 Q25.5 51 24 50 Z" fill="#c1440e"/>' +
+      '<path d="M24.5 42 L28.5 42" stroke="#a8281f" stroke-width="0.8"/>' +
+      '<path d="M24 45 L28 45" stroke="#a8281f" stroke-width="0.8"/>' +
+      '<path d="M23.5 18 Q26 16.5 28.5 18" stroke="#2b2b2b" stroke-width="1.1" stroke-linecap="round" fill="none"/>' +
+      '<path d="M31.5 18 Q34 16.5 36.5 18" stroke="#2b2b2b" stroke-width="1.1" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="26.5" cy="21" r="1.5" fill="#2b2b2b"/>' +
+      '<circle cx="33.5" cy="21" r="1.5" fill="#2b2b2b"/>' +
+      '<path d="M30 22.5 L41 25 L30 27" fill="#e0893f"/>' +
+      '<path d="M24 30 Q30 33.5 36 30" stroke="#2b2b2b" stroke-width="1.1" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="30" cy="42" r="1.4" fill="#2b2b2b"/>' +
+      '<circle cx="30" cy="47" r="1.4" fill="#2b2b2b"/>' +
+      '<circle cx="30" cy="52" r="1.4" fill="#2b2b2b"/>' +
+      '</svg>';
+    document.body.appendChild(sm);
+  }
+
+  function bulbs(n, seed) {
+    var colors = ["#e63950", "#3fae5a", "#ffd166", "#4fc3f7", "#ffffff"];
+    var out = "";
+    for (var i = 0; i < n; i++) {
+      var t = i / (n - 1);
+      var x = 6 + t * 108;
+      var y = 6 + Math.sin(t * Math.PI) * 46;
+      out += '<circle class="szn-bulb" cx="' + x + '" cy="' + y + '" r="3.4" fill="' + colors[(i + seed) % colors.length] +
+        '" style="animation-delay:' + (i * 0.22) + 's"/>';
+    }
+    return out;
+  }
+
+  function buildLights() {
+    var wrap = el("div", "szn-lights");
+    var wireD = "M0 0 Q 60 76 120 18";
+    wrap.innerHTML =
+      '<svg class="szn-lights-l" viewBox="0 0 120 70" width="140" height="82">' +
+      '<path d="' + wireD + '" stroke="#2f3542" stroke-width="2" fill="none" opacity=".8"/>' + bulbs(6, 0) + '</svg>' +
+      '<svg class="szn-lights-r" viewBox="0 0 120 70" width="140" height="82">' +
+      '<path d="' + wireD + '" stroke="#2f3542" stroke-width="2" fill="none" opacity=".8"/>' + bulbs(6, 2) + '</svg>';
+    document.body.appendChild(wrap);
+  }
+
+  /* ---- falling particles: petals / leaves / snow (+ a scurrying squirrel in autumn) ---- */
+
+  function buildParticles() {
+    if (density === 0 || reduceMotion) { return; }
+
+    var cv = el("canvas", "szn-canvas");
+    document.body.appendChild(cv);
+
+    var ctx = cv.getContext("2d");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W, H;
+    function resize() {
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    var PALETTE = {
+      spring: ["#ffb7c5", "#ffd1dc", "#fff0f5", "#ffc4d6"],
+      autumn: ["#d9772e", "#c1440e", "#8a5a2b", "#e0a339"],
+      winter: ["#ffffff", "#eaf6ff", "#dceeff"]
+    };
+    var colors = PALETTE[season];
+    var sizeRange = season === "winter" ? [2, 5] : [6, 12];
+    var base = W < 640 ? 45 : 90;
+    var n = Math.round(base * density);
+
+    function makeParticle(initial) {
+      return {
+        x: rand(0, W),
+        y: initial ? rand(0, H) : -20,
+        size: rand(sizeRange[0], sizeRange[1]),
+        speedY: season === "winter" ? rand(18, 45) : rand(28, 60),
+        speedX: season === "winter" ? rand(-8, 8) : rand(-15, 15),
+        sway: rand(0, Math.PI * 2),
+        swaySpeed: rand(0.6, 1.6),
+        rot: rand(0, Math.PI * 2),
+        rotSpeed: rand(-1.2, 1.2),
+        sparkle: Math.random() < 0.3,
+        color: colors[(Math.random() * colors.length) | 0]
+      };
+    }
+
+    var particles = [];
+    for (var i = 0; i < n; i++) { particles.push(makeParticle(true)); }
+
+    function drawSnow(p) {
+      if (p.sparkle && p.size > 3) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha = 0.9;
+        ctx.lineWidth = Math.max(1, p.size * 0.16);
+        ctx.lineCap = "round";
+        var s = p.size;
+        ctx.beginPath();
+        ctx.moveTo(-s / 2, 0); ctx.lineTo(s / 2, 0);
+        ctx.moveTo(0, -s / 2); ctx.lineTo(0, s / 2);
+        ctx.moveTo(-s / 3, -s / 3); ctx.lineTo(s / 3, s / 3);
+        ctx.moveTo(-s / 3, s / 3); ctx.lineTo(s / 3, -s / 3);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = 0.85;
+      ctx.fill();
+    }
+
+    /* cherry-blossom petal: elongated, with a soft notch at the outer tip */
+    function drawPetal(p) {
+      var s = p.size;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.52, 0);
+      ctx.bezierCurveTo(-s * 0.3, -s * 0.38, s * 0.18, -s * 0.34, s * 0.46, -s * 0.09);
+      ctx.lineTo(s * 0.52, 0);
+      ctx.lineTo(s * 0.46, s * 0.09);
+      ctx.bezierCurveTo(s * 0.18, s * 0.34, -s * 0.3, s * 0.38, -s * 0.52, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /* simple pointed leaf with a center vein */
+    function drawLeaf(p) {
+      var s = p.size;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.56);
+      ctx.quadraticCurveTo(s * 0.46, -s * 0.26, s * 0.4, s * 0.04);
+      ctx.quadraticCurveTo(s * 0.14, s * 0.1, 0, s * 0.5);
+      ctx.quadraticCurveTo(-s * 0.14, s * 0.1, -s * 0.4, s * 0.04);
+      ctx.quadraticCurveTo(-s * 0.46, -s * 0.26, 0, -s * 0.56);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = "rgba(0,0,0,.35)";
+      ctx.lineWidth = Math.max(0.6, s * 0.06);
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.5);
+      ctx.lineTo(0, s * 0.42);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    var draw = season === "winter" ? drawSnow : (season === "spring" ? drawPetal : drawLeaf);
+
+    /* autumn only: a squirrel scurrying along the ground, drawn on the same canvas */
+    function makeSquirrel(initial) {
+      return { x: initial ? rand(0, W) : -40, speed: rand(45, 75), bob: rand(0, Math.PI * 2) };
+    }
+    var squirrel = season === "autumn" ? makeSquirrel(true) : null;
+    function drawSquirrel(s) {
+      var y = H - 16 + Math.sin(s.bob) * 2;
+      ctx.save();
+      ctx.translate(s.x, y);
+      ctx.fillStyle = "#9a5a2e";
+      ctx.beginPath(); ctx.ellipse(0, 0, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(10, -3, 5, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(12, -7); ctx.lineTo(14, -10); ctx.lineTo(10, -8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#b5703a";
+      ctx.beginPath();
+      ctx.moveTo(-8, 2);
+      ctx.quadraticCurveTo(-22, -4, -16, -18);
+      ctx.quadraticCurveTo(-10, -10, -10, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    var last = 0;
+    function frame(ts) {
+      if (!document.hidden && effectsOn) {
+        var dt = last ? Math.min((ts - last) / 1000, 0.05) : 0.016;
+        last = ts;
+        ctx.clearRect(0, 0, W, H);
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i];
+          p.sway += dt * p.swaySpeed;
+          p.y += p.speedY * dt;
+          p.x += (p.speedX + Math.sin(p.sway) * 18) * dt;
+          p.rot += p.rotSpeed * dt;
+          if (p.y - p.size > H) {
+            particles[i] = makeParticle(false);
+            p = particles[i];
+          }
+          if (p.x < -20) { p.x = W + 20; } else if (p.x > W + 20) { p.x = -20; }
+          draw(p);
+        }
+        if (squirrel) {
+          squirrel.x += squirrel.speed * dt;
+          squirrel.bob += dt * 10;
+          if (squirrel.x - 30 > W) { squirrel = makeSquirrel(false); }
+          drawSquirrel(squirrel);
+        }
+        ctx.globalAlpha = 1;
+      } else if (!effectsOn) {
+        ctx.clearRect(0, 0, W, H);
+        last = 0;
+      }
+      window.requestAnimationFrame(frame);
+    }
+    window.requestAnimationFrame(frame);
+  }
+
+  /* lets any visitor turn the moving effects (petals/leaves/snow/gulls/squirrel) on or off;
+     the scene itself (ground, trees, sun/moon, lighthouse, snowman, lights) is unaffected */
+  function buildToggle() {
+    var LABELS = { spring: "🌸", summer: "🌊", autumn: "🍂", winter: "❄️" };
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "szn-toggle";
+    function render() {
+      btn.dataset.on = String(effectsOn);
+      btn.setAttribute("aria-pressed", String(effectsOn));
+      btn.textContent = LABELS[season] + " " + (effectsOn ? "Effects on" : "Effects off");
+    }
+    render();
+    btn.addEventListener("click", function () {
+      effectsOn = !effectsOn;
+      try { window.localStorage.setItem("szn-effects-off", effectsOn ? "0" : "1"); } catch (e) {}
+      render();
+    });
+    document.body.appendChild(btn);
+  }
+
+  function start() {
+    document.body.classList.add("season-" + season);
+
+    var bg = el("div", "szn-bg");
+    document.body.insertBefore(bg, document.body.firstChild);
+
+    if (!reduceMotion && density > 0) { buildToggle(); }
+
+    if (season === "summer") {
+      buildSunAndSea();
+      buildLighthouse();
+      buildGulls();
+    } else if (season === "spring") {
+      buildGround("spring");
+      buildTrees("spring");
+      buildBushes();
+      buildParticles();
+    } else if (season === "autumn") {
+      buildGround("autumn");
+      buildTrees("autumn");
+      buildMoon();
+      buildParticles();
+    } else {
+      buildGround("winter");
+      buildTrees("bare");
+      buildSnowman();
+      if (isChristmasTime) { buildLights(); }
+      buildParticles();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})();
+</script>
+{%- endif -%}

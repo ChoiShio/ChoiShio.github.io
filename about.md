@@ -1,13 +1,17 @@
 ---
 layout: single
 title: "About"
+tagline: "Who I am and what I work on."
+header:
+  overlay_image: "/assets/images/hero-waveform.svg"
+  overlay_filter: "rgba(27, 32, 40, 0.15)"
 author_profile: true
 sidebar:
   nav: main
 author:
-  name             : "Dayun Choi"
+  name             : "최다윤 (Dayun Choi)"
   avatar           : "./assets/images/bio-photo.jpg"
-  bio              : "M.S. & Ph.D. student at KAIST, EE<br>Interested in Sound Extraction"
+  bio              : "Ph.D. candidate at KAIST, EE<br>Interested in sound extraction"
   location         : "Daejeon, Republic of Korea"
   email            : 
   links:
@@ -33,7 +37,7 @@ author:
       icon: "fab fa-fw fa-instagram"
       url: "https://www.instagram.com/shio_choi/"
 date: "2022-06-20 17:40"              # 최초 포스팅 날짜. 별도 정렬 순서가 없으면 이 값으로 정렬됨. 파일명에 기록되어있다면 생략 가능.
-last_modified_at: "2026-07-30 14:30"  # 마지막 수정 날짜.
+last_modified_at: "2026-12-14 13:30"  # 마지막 수정 날짜.
 comments: false
 ---
 
@@ -45,12 +49,12 @@ E-mail : [cdy3773@kaist.ac.kr](mailto:cdy3773@kaist.ac.kr) | [cdy1109@gmail.com]
 ## <span style="color:#4FC3F7;">Education</span>
 
 #### KAIST (Korea Advanced Institute of Science and Technology)  
-*Master’s and PhD Integrated Course Student, School of Electrical Engineering*  
-\[Mar, 2022 – Present\]
+*Ph.D. Candidate in School of Electrical Engineering*  
+\[Mar, 2022 – Feb, 2027\]  
 - Advisor: Prof. Jung-Woo Choi
 - Research Assistant at [Smart Sound Lab](https://sound.kaist.ac.kr/)
-- Focus: Deep Learning-based Target Sound Extraction on Multichannel Mixtures using Directional Queries
-- GPA: 3.88 / 4.3 (95.8 / 100) - via 105 credits.
+- Dissertation: Deep Learning-based Target Sound Extraction on Multichannel Mixtures using Directional Queries
+- GPA: 3.88 / 4.3 (95.8 / 100) - via 117 credits.
 
 #### Sogang University
 *B.S. in Electronic Engineering*  
@@ -64,6 +68,7 @@ E-mail : [cdy3773@kaist.ac.kr](mailto:cdy3773@kaist.ac.kr) | [cdy1109@gmail.com]
 ## <span style="color:#4FC3F7;">Assistantships</span>
 
 #### KAIST (Korea Advanced Institute of Science and Technology)
+- \[Winter, 2026\] \[EE495\] Individual Study (*Advisor: Prof. Jung-Woo Choi*)
 - \[Summer, 2025\] \[EE495\] Individual Study (*Advisor: Prof. Jung-Woo Choi*)
 - \[Spring – Winter, 2025\] **Lab Representative** of Smart Sound Lab (*Advisor: Prof. Jung-Woo Choi*)
 - \[Winter, 2024\] \[EE495\] Individual Study (*Advisor: Prof. Jung-Woo Choi*)

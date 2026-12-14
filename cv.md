@@ -1,13 +1,17 @@
 ---
 layout: single
 title: "Curriculum Vitae (CV)"
+tagline: "Education, research experience, and publications at a glance."
+header:
+  overlay_image: "/assets/images/hero-waveform.svg"
+  overlay_filter: "rgba(27, 32, 40, 0.15)"
 author_profile: true
 sidebar:
   nav: main
 author:
-  name             : "Dayun Choi"
+  name             : "최다윤 (Dayun Choi)"
   avatar           : "./assets/images/bio-photo.jpg"
-  bio              : "M.S. & Ph.D. student at KAIST, EE<br>Interested in Sound Extraction"
+  bio              : "Ph.D. candidate at KAIST, EE<br>Interested in sound extraction"
   location         : "Daejeon, Republic of Korea"
   email            : 
   links:
