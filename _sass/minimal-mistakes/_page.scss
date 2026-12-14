@@ -233,16 +233,17 @@ body {
   }
 }
 
-/* a taller, centered hero just for the homepage — the "big impact" first screen */
+/* a slightly taller, centered hero just for the homepage — enough to feel
+   like a proper opener without turning into a full-screen landing slide */
 body.layout--home .page__hero--overlay {
-  padding: 6em 0;
-  min-height: 46vh;
+  padding: 3.5em 0;
+  min-height: 30vh;
   display: flex;
   align-items: center;
   border-bottom: 3px solid $primary-color;
 
   @include breakpoint($small) {
-    padding: 3.5em 0;
+    padding: 2.5em 0;
     min-height: 0;
   }
 
@@ -251,22 +252,14 @@ body.layout--home .page__hero--overlay {
   }
 
   .page__title {
-    font-size: 3.4em;
+    font-size: clamp(1.7em, 4vw, 2.4em);
     font-weight: 700;
     letter-spacing: -0.01em;
-
-    @include breakpoint($medium) {
-      font-size: 2.2em;
-    }
-
-    @include breakpoint($small) {
-      font-size: $type-size-1;
-    }
   }
 
   .page__lead {
     max-width: $large;
-    font-size: 1.15em;
+    font-size: 1.05em;
     line-height: 1.6;
     margin-top: 0.5em;
   }
